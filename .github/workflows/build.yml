@@ -1,0 +1,31 @@
+name: C++ Build Verification
+
+on:
+  push:
+    branches: [ main, master ]
+  pull_request:
+    branches: [ main, master ]
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Compile all C++ source files
+        run: |
+          mkdir -p build
+          if [ -d src ]; then
+            count=0
+            while IFS= read -r -d '' file; do
+              target="build/$(basename "${file%.cpp}")"
+              echo "Compiling $file -> $target"
+              g++ -std=c++17 -Wall -Wextra -Werror "$file" -o "$target"
+              count=$((count + 1))
+            done < <(find src -type f -name "*.cpp" -print0 | sort -z)
+            echo "Verified $count source file(s) with zero warnings."
+          else
+            echo "No source files in src/ yet."
+          fi
